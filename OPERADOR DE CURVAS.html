@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plano Cartesiano Interactivo</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+            font-weight: 300;
+        }
+
+        .controls {
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .draw-btn {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .draw-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(231, 76, 60, 0.4);
+        }
+
+        .draw-btn.active {
+            background: linear-gradient(135deg, #27ae60, #2ecc71);
+            animation: pulse 2s infinite;
+        }
+
+        .operation-btn {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+        }
+
+        .operation-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        .clear-btn {
+            background: linear-gradient(135deg, #95a5a6, #7f8c8d);
+            color: white;
+        }
+
+        .clear-btn:hover {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            transform: translateY(-2px);
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .canvas-container {
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            background: white;
+        }
+
+        canvas {
+            border: 3px solid #34495e;
+            border-radius: 10px;
+            cursor: crosshair;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .legend {
+            padding: 20px;
+            background: #f8f9fa;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 16px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid #34495e;
+        }
+
+        .instructions {
+            padding: 20px;
+            background: #ecf0f1;
+            text-align: center;
+            color: #2c3e50;
+            line-height: 1.6;
+        }
+
+        label {
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Plano Cartesiano Interactivo</h1>
+            <p>Dibuja curvas y realiza operaciones matemáticas</p>
+        </div>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label>Dibujar Curvas</label>
+                <button id="drawCurve1" class="draw-btn">Curva 1</button>
+            </div>
+            
+            <div class="control-group">
+                <label>Dibujar Curvas</label>
+                <button id="drawCurve2" class="draw-btn">Curva 2</button>
+            </div>
+            
+            <div class="control-group">
+                <label>Operaciones</label>
+                <button id="sumBtn" class="operation-btn">f + g</button>
+            </div>
+            
+            <div class="control-group">
+                <label>Operaciones</label>
+                <button id="productBtn" class="operation-btn">f × g</button>
+            </div>
+            
+            <div class="control-group">
+                <label>Recíproca</label>
+                <button id="reciprocalBtn" class="operation-btn">1/f</button>
+            </div>
+            
+            <div class="control-group">
+                <label>Limpiar</label>
+                <button id="clearBtn" class="clear-btn">Borrar Todo</button>
+            </div>
+        </div>
+        
+        <div class="canvas-container">
+            <canvas id="canvas" width="800" height="600"></canvas>
+        </div>
+        
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #e74c3c;"></div>
+                <span>Curva 1 (f)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #3498db;"></div>
+                <span>Curva 2 (g)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #27ae60;"></div>
+                <span>Suma (f + g)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #f39c12;"></div>
+                <span>Producto (f × g)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #9b59b6;"></div>
+                <span>Recíproca (1/f)</span>
+            </div>
+        </div>
+        
+        <div class="instructions">
+            <p><strong>Instrucciones:</strong> Selecciona "Curva 1" o "Curva 2" y dibuja en el plano manteniendo presionado el mouse. Luego usa los botones de operaciones para ver los resultados gráficamente.</p>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Variables de estado
+        let currentMode = null;
+        let isDrawing = false;
+        let curves = {
+            curve1: [],
+            curve2: []
+        };
+        
+        // Configuración del plano
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+        const scale = 20; // píxeles por unidad
+        
+        // Colores
+        const colors = {
+            curve1: '#e74c3c',
+            curve2: '#3498db',
+            sum: '#27ae60',
+            product: '#f39c12',
+            reciprocal: '#9b59b6',
+            axes: '#34495e',
+            grid: '#bdc3c7'
+        };
+        
+        // Inicializar canvas
+        function initCanvas() {
+            drawGrid();
+            drawAxes();
+        }
+        
+        // Dibujar rejilla
+        function drawGrid() {
+            ctx.strokeStyle = colors.grid;
+            ctx.lineWidth = 0.5;
+            ctx.setLineDash([2, 2]);
+            
+            // Líneas verticales
+            for (let x = 0; x <= canvas.width; x += scale) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            
+            // Líneas horizontales
+            for (let y = 0; y <= canvas.height; y += scale) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+            
+            ctx.setLineDash([]);
+        }
+        
+        // Dibujar ejes
+        function drawAxes() {
+            ctx.strokeStyle = colors.axes;
+            ctx.lineWidth = 2;
+            
+            // Eje X
+            ctx.beginPath();
+            ctx.moveTo(0, centerY);
+            ctx.lineTo(canvas.width, centerY);
+            ctx.stroke();
+            
+            // Eje Y
+            ctx.beginPath();
+            ctx.moveTo(centerX, 0);
+            ctx.lineTo(centerX, canvas.height);
+            ctx.stroke();
+            
+            // Números en los ejes
+            ctx.fillStyle = colors.axes;
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'center';
+            
+            for (let i = -20; i <= 20; i++) {
+                if (i !== 0) {
+                    const x = centerX + i * scale;
+                    const y = centerY + i * scale;
+                    
+                    if (x >= 0 && x <= canvas.width) {
+                        ctx.fillText(i.toString(), x, centerY + 15);
+                    }
+                    
+                    if (y >= 0 && y <= canvas.height) {
+                        ctx.fillText(i.toString(), centerX + 15, y + 5);
+                    }
+                }
+            }
+            
+            ctx.fillText('0', centerX + 15, centerY + 15);
+        }
+        
+        // Convertir coordenadas del canvas a coordenadas matemáticas
+        function canvasToMath(canvasX, canvasY) {
+            return {
+                x: (canvasX - centerX) / scale,
+                y: (centerY - canvasY) / scale
+            };
+        }
+        
+        // Convertir coordenadas matemáticas a coordenadas del canvas
+        function mathToCanvas(mathX, mathY) {
+            return {
+                x: centerX + mathX * scale,
+                y: centerY - mathY * scale
+            };
+        }
+        
+        // Dibujar una curva
+        function drawCurve(points, color, lineWidth = 3) {
+            if (points.length < 2) return;
+            
+            ctx.strokeStyle = color;
+            ctx.lineWidth = lineWidth;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            
+            ctx.beginPath();
+            const start = mathToCanvas(points[0].x, points[0].y);
+            ctx.moveTo(start.x, start.y);
+            
+            for (let i = 1; i < points.length; i++) {
+                const point = mathToCanvas(points[i].x, points[i].y);
+                ctx.lineTo(point.x, point.y);
+            }
+            
+            ctx.stroke();
+        }
+        
+        // Redibujar todo
+        function redraw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            initCanvas();
+            
+            drawCurve(curves.curve1, colors.curve1);
+            drawCurve(curves.curve2, colors.curve2);
+        }
+        
+        // Obtener valor Y de una curva para un X dado (interpolación)
+        function getYForX(curve, targetX) {
+            if (curve.length === 0) return null;
+            
+            // Encontrar los dos puntos más cercanos
+            let closestPoint = curve[0];
+            let minDistance = Math.abs(curve[0].x - targetX);
+            
+            for (let point of curve) {
+                const distance = Math.abs(point.x - targetX);
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    closestPoint = point;
+                }
+            }
+            
+            return closestPoint.y;
+        }
+        
+        // Calcular suma de curvas
+        function calculateSum() {
+            const sumPoints = [];
+            const minX = Math.min(
+                Math.min(...curves.curve1.map(p => p.x)),
+                Math.min(...curves.curve2.map(p => p.x))
+            );
+            const maxX = Math.max(
+                Math.max(...curves.curve1.map(p => p.x)),
+                Math.max(...curves.curve2.map(p => p.x))
+            );
+            
+            for (let x = minX; x <= maxX; x += 0.1) {
+                const y1 = getYForX(curves.curve1, x);
+                const y2 = getYForX(curves.curve2, x);
+                
+                if (y1 !== null && y2 !== null) {
+                    sumPoints.push({ x: x, y: y1 + y2 });
+                }
+            }
+            
+            return sumPoints;
+        }
+        
+        // Calcular producto de curvas
+        function calculateProduct() {
+            const productPoints = [];
+            const minX = Math.min(
+                Math.min(...curves.curve1.map(p => p.x)),
+                Math.min(...curves.curve2.map(p => p.x))
+            );
+            const maxX = Math.max(
+                Math.max(...curves.curve1.map(p => p.x)),
+                Math.max(...curves.curve2.map(p => p.x))
+            );
+            
+            for (let x = minX; x <= maxX; x += 0.1) {
+                const y1 = getYForX(curves.curve1, x);
+                const y2 = getYForX(curves.curve2, x);
+                
+                if (y1 !== null && y2 !== null) {
+                    productPoints.push({ x: x, y: y1 * y2 });
+                }
+            }
+            
+            return productPoints;
+        }
+        
+        // Calcular recíproca
+        function calculateReciprocal(curve) {
+            const reciprocalPoints = [];
+            
+            for (let point of curve) {
+                if (Math.abs(point.y) > 0.01) { // Evitar división por cero
+                    reciprocalPoints.push({ x: point.x, y: 1 / point.y });
+                }
+            }
+            
+            return reciprocalPoints;
+        }
+        
+        // Event listeners
+        document.getElementById('drawCurve1').addEventListener('click', function() {
+            currentMode = 'curve1';
+            document.querySelectorAll('.draw-btn').forEach(btn => btn.classList.remove('active'));
+            this.classList.add('active');
+        });
+        
+        document.getElementById('drawCurve2').addEventListener('click', function() {
+            currentMode = 'curve2';
+            document.querySelectorAll('.draw-btn').forEach(btn => btn.classList.remove('active'));
+            this.classList.add('active');
+        });
+        
+        document.getElementById('sumBtn').addEventListener('click', function() {
+            if (curves.curve1.length > 0 && curves.curve2.length > 0) {
+                redraw();
+                const sumPoints = calculateSum();
+                drawCurve(sumPoints, colors.sum);
+            } else {
+                alert('Necesitas dibujar ambas curvas primero');
+            }
+        });
+        
+        document.getElementById('productBtn').addEventListener('click', function() {
+            if (curves.curve1.length > 0 && curves.curve2.length > 0) {
+                redraw();
+                const productPoints = calculateProduct();
+                drawCurve(productPoints, colors.product);
+            } else {
+                alert('Necesitas dibujar ambas curvas primero');
+            }
+        });
+        
+        document.getElementById('reciprocalBtn').addEventListener('click', function() {
+            if (curves.curve1.length > 0) {
+                redraw();
+                const reciprocalPoints = calculateReciprocal(curves.curve1);
+                drawCurve(reciprocalPoints, colors.reciprocal);
+            } else {
+                alert('Necesitas dibujar la Curva 1 primero');
+            }
+        });
+        
+        document.getElementById('clearBtn').addEventListener('click', function() {
+            curves.curve1 = [];
+            curves.curve2 = [];
+            currentMode = null;
+            document.querySelectorAll('.draw-btn').forEach(btn => btn.classList.remove('active'));
+            redraw();
+        });
+        
+        // Event listeners del canvas
+        canvas.addEventListener('mousedown', function(e) {
+            if (currentMode) {
+                isDrawing = true;
+                const rect = canvas.getBoundingClientRect();
+                const canvasX = e.clientX - rect.left;
+                const canvasY = e.clientY - rect.top;
+                const mathCoords = canvasToMath(canvasX, canvasY);
+                curves[currentMode] = [mathCoords];
+            }
+        });
+        
+        canvas.addEventListener('mousemove', function(e) {
+            if (isDrawing && currentMode) {
+                const rect = canvas.getBoundingClientRect();
+                const canvasX = e.clientX - rect.left;
+                const canvasY = e.clientY - rect.top;
+                const mathCoords = canvasToMath(canvasX, canvasY);
+                
+                curves[currentMode].push(mathCoords);
+                redraw();
+            }
+        });
+        
+        canvas.addEventListener('mouseup', function() {
+            isDrawing = false;
+        });
+        
+        canvas.addEventListener('mouseleave', function() {
+            isDrawing = false;
+        });
+        
+        // Inicializar
+        initCanvas();
+    </script>
+</body>
+</html>
